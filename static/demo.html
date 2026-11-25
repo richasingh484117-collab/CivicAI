@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CivicAI Demo</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0f172a; font-family: "Segoe UI", Arial, sans-serif; }
+.stage {
+    container-type: inline-size;
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    aspect-ratio: 16 / 9;
+    background: linear-gradient(135deg, #312e81, #4f46e5 55%, #06b6d4);
+    color: #fff;
+    overflow: hidden;
+}
+.topbar {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 1.6cqw 3cqw; font-size: 2cqw; font-weight: 700;
+    background: rgba(0,0,0,.18); z-index: 5;
+}
+#sceneTitle { font-weight: 500; opacity: .9; }
+.scene {
+    position: absolute; inset: 0;
+    padding: 7cqw 4cqw 10cqw;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2cqw; opacity: 0; transition: opacity .5s; pointer-events: none;
+}
+.scene.active { opacity: 1; }
+.scene h2 { font-size: 3.2cqw; text-align: center; }
+.row { display: flex; gap: 2cqw; justify-content: center; align-items: stretch; }
+
+@keyframes pop { from { opacity: 0; transform: scale(.6) translateY(3cqw); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.pop { opacity: 0; }
+.scene.active .pop { animation: pop .6s ease forwards; }
+.scene.active .d1 { animation-delay: .3s; } .scene.active .d2 { animation-delay: .9s; }
+.scene.active .d3 { animation-delay: 1.5s; } .scene.active .d4 { animation-delay: 2.1s; }
+.scene.active .d5 { animation-delay: 2.8s; } .scene.active .d6 { animation-delay: 3.5s; }
+
+.card {
+    background: rgba(255,255,255,.95); color: #1e293b; border-radius: 1.6cqw;
+    padding: 1.6cqw; text-align: center; font-size: 1.7cqw; font-weight: 600;
+}
+.big { font-size: 7cqw; display: block; }
+
+/* Scene 2 phone */
+.phone { background: #fff; color: #1e293b; width: 26cqw; border-radius: 2.4cqw; padding: 2cqw; font-size: 1.6cqw; box-shadow: 0 2cqw 4cqw rgba(0,0,0,.35); }
+.phone .field { background: #eef2ff; border-radius: 1cqw; padding: 1cqw; margin-bottom: 1cqw; }
+.phone .btn { background: #4f46e5; color: #fff; text-align: center; border-radius: 1cqw; padding: 1.1cqw; font-weight: 700; }
+.scene.active .press { animation: press 0.4s 3.6s ease; }
+@keyframes press { 50% { transform: scale(.92); background: #22c55e; } }
+
+/* Scene 3 detection */
+.tile { position: relative; width: 19cqw; height: 17cqw; border-radius: 1.4cqw; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 7cqw; }
+.t1 { background: linear-gradient(135deg,#78716c,#44403c); } .t2 { background: linear-gradient(135deg,#65a30d,#365314); }
+.t3 { background: linear-gradient(135deg,#1e293b,#020617); } .t4 { background: linear-gradient(135deg,#0ea5e9,#1e3a8a); }
+.box { position: absolute; inset: 14% 16%; border: .45cqw solid #22c55e; border-radius: .8cqw; opacity: 0; }
+.scene.active .box { animation: fade .4s 2s forwards; }
+.label { position: absolute; left: 0; bottom: 0; background: #22c55e; color: #052e16; font-size: 1.4cqw; font-weight: 700; padding: .3cqw 1cqw; opacity: 0; }
+.scene.active .label { animation: fade .4s 2.4s forwards; }
+.scan { position: absolute; left: 0; right: 0; height: .5cqw; background: #fff; box-shadow: 0 0 2cqw 1cqw rgba(255,255,255,.6); top: 0; opacity: 0; }
+.scene.active .scan { animation: scan 1.8s linear 0.2s 1; }
+@keyframes scan { 0% { top: 0; opacity: 1; } 100% { top: 100%; opacity: 1; } }
+
+/* Scene 4 video frames */
+.film { display: flex; gap: 1.4cqw; align-items: center; }
+.frame { width: 15cqw; height: 11cqw; border-radius: 1cqw; background: linear-gradient(135deg,#78716c,#292524); display: flex; align-items: center; justify-content: center; font-size: 5cqw; border: .35cqw solid #fff; position: relative; }
+.frame small { position: absolute; bottom: .3cqw; right: .8cqw; font-size: 1.2cqw; font-weight: 700; }
+.arrow { font-size: 4cqw; }
+.vid { width: 15cqw; height: 11cqw; background: #000; border-radius: 1cqw; display: flex; align-items: center; justify-content: center; font-size: 5cqw; border: .35cqw solid #fff; }
+.result { background: #fff; color: #1e293b; border-radius: 1.4cqw; padding: 1.4cqw 2cqw; font-size: 1.8cqw; font-weight: 600; }
+
+/* Scene 5 duplicate */
+.map { position: relative; width: 56cqw; height: 24cqw; background: #e0f2fe; border-radius: 1.6cqw; overflow: hidden;
+       background-image: linear-gradient(#bae6fd 2px, transparent 2px), linear-gradient(90deg, #bae6fd 2px, transparent 2px); background-size: 6cqw 6cqw; }
+.pin { position: absolute; font-size: 4cqw; }
+.circle { position: absolute; left: 22cqw; top: 3cqw; width: 18cqw; height: 18cqw; border: .4cqw dashed #4f46e5; border-radius: 50%; background: rgba(79,70,229,.12); opacity: 0; }
+.scene.active .circle { animation: fade .5s 1.4s forwards; }
+.tag { position: absolute; background: #4f46e5; color: #fff; font-size: 1.6cqw; font-weight: 700; padding: .6cqw 1.2cqw; border-radius: 1cqw; left: 40cqw; top: 9cqw; opacity: 0; }
+.scene.active .tag { animation: fade .5s 2.6s forwards; }
+
+/* Scene 6 priority */
+.prow { display: flex; align-items: center; gap: 2cqw; background: rgba(255,255,255,.95); color: #1e293b; border-radius: 1.4cqw; padding: 1cqw 2cqw; width: 54cqw; font-size: 1.9cqw; font-weight: 600; }
+.prow .why { margin-left: auto; font-size: 1.4cqw; font-weight: 500; color: #64748b; }
+.b { padding: .5cqw 1.6cqw; border-radius: 99px; font-weight: 700; font-size: 1.6cqw; }
+.b.high { background: #fee2e2; color: #b91c1c; } .b.medium { background: #fef9c3; color: #854d0e; } .b.low { background: #dcfce7; color: #166534; }
+
+/* Scene 7 dashboard */
+.tbl { width: 62cqw; background: #fff; color: #1e293b; border-radius: 1.4cqw; overflow: hidden; font-size: 1.6cqw; }
+.tr { display: grid; grid-template-columns: .5fr 1.4fr 1fr 1.3fr; align-items: center; padding: 1cqw 1.6cqw; border-bottom: 1px solid #e2e8f0; }
+.tr.h { background: #eef2ff; font-weight: 700; color: #3730a3; }
+.st { position: relative; height: 2.6cqw; }
+.st span { position: absolute; left: 0; top: 0; padding: .3cqw 1.2cqw; border-radius: 99px; font-weight: 700; font-size: 1.4cqw; opacity: 0; }
+.st .s1 { background: #fef9c3; color: #854d0e; } .st .s2 { background: #dbeafe; color: #1d4ed8; } .st .s3 { background: #dcfce7; color: #166534; }
+.scene.active .st .s1 { animation: on1 7s forwards; }
+.scene.active .st .s2 { animation: on2 7s forwards; }
+.scene.active .st .s3 { animation: on3 7s forwards; }
+@keyframes on1 { 0%,5% { opacity: 0; } 8%,35% { opacity: 1; } 40%,100% { opacity: 0; } }
+@keyframes on2 { 0%,38% { opacity: 0; } 42%,68% { opacity: 1; } 72%,100% { opacity: 0; } }
+@keyframes on3 { 0%,70% { opacity: 0; } 75%,100% { opacity: 1; } }
+
+/* Scene 8 citizen */
+.ba { position: relative; width: 14cqw; height: 13cqw; border-radius: 1.4cqw; background: rgba(255,255,255,.95); display: flex; align-items: center; justify-content: center; font-size: 6cqw; }
+.ba .before, .ba .after { position: absolute; }
+.ba .after { opacity: 0; }
+.scene.active .ba .before { animation: out 0.5s 3s forwards; }
+.scene.active .ba .after { animation: fade 0.5s 3.2s forwards; }
+@keyframes out { to { opacity: 0; transform: scale(.5); } }
+.ba small { position: absolute; bottom: .5cqw; font-size: 1.3cqw; font-weight: 700; color: #166534; opacity: 0; }
+.scene.active .ba small { animation: fade .4s 3.6s forwards; }
+.tracker { display: flex; align-items: center; width: 56cqw; font-size: 1.5cqw; font-weight: 600; }
+.tk { display: flex; align-items: center; flex: 1; }
+.tk:last-child { flex: 0; }
+.dot { width: 3cqw; height: 3cqw; border-radius: 50%; background: rgba(255,255,255,.35); display: flex; align-items: center; justify-content: center; margin-right: .8cqw; }
+.line { flex: 1; height: .5cqw; background: rgba(255,255,255,.35); margin: 0 1cqw; border-radius: 4px; }
+.scene.active .dot, .scene.active .line { animation: green .4s forwards; }
+.scene.active .k1 { animation-delay: .3s; } .scene.active .k2 { animation-delay: 1.4s; } .scene.active .k3 { animation-delay: 2.4s; }
+@keyframes green { to { background: #22c55e; } }
+.good { background: #dcfce7; color: #166534; border-radius: 1.4cqw; padding: 1.2cqw 2.4cqw; font-size: 2cqw; font-weight: 700; }
+
+.caption { position: absolute; left: 0; right: 0; bottom: 5.6cqw; text-align: center; font-size: 1.9cqw; z-index: 5; }
+.caption span { background: rgba(0,0,0,.55); padding: .6cqw 1.6cqw; border-radius: 99px; }
+.controls { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 1.4cqw; padding: 1.2cqw 2.4cqw; background: rgba(0,0,0,.35); z-index: 6; }
+.controls button { background: #fff; border: none; border-radius: 50%; width: 3.4cqw; height: 3.4cqw; font-size: 1.6cqw; cursor: pointer; }
+.bar { flex: 1; height: .9cqw; background: rgba(255,255,255,.3); border-radius: 99px; cursor: pointer; overflow: hidden; }
+#fill { height: 100%; width: 0; background: #22c55e; }
+</style>
+</head>
+<body>
+<div class="stage">
+    <div class="topbar"><div>🏙️ CivicAI</div><div id="sceneTitle"></div></div>
+
+    <!-- 1 Problems -->
+    <div class="scene">
+        <h2>Problems in our city</h2>
+        <div class="row">
+            <div class="card pop d1"><span class="big">🕳️</span>Pothole</div>
+            <div class="card pop d2"><span class="big">🗑️</span>Garbage</div>
+            <div class="card pop d3"><span class="big">💡</span>Broken streetlight</div>
+            <div class="card pop d4"><span class="big">🌊</span>Waterlogging</div>
+        </div>
+    </div>
+
+    <!-- 2 Report -->
+    <div class="scene">
+        <h2>Citizen reports a problem</h2>
+        <div class="phone pop d1">
+            <div class="field pop d2">📂 Category: Pothole</div>
+            <div class="field pop d3">📝 Big hole near the school gate</div>
+            <div class="field pop d4">📸 Photo / 🎥 Video uploaded</div>
+            <div class="field pop d5">📍 Location captured</div>
+            <div class="btn pop d6 press">Submit</div>
+        </div>
+    </div>
+
+    <!-- 3 AI detection -->
+    <div class="scene">
+        <h2>AI looks at every photo</h2>
+        <div class="row">
+            <div class="tile t1 pop d1">🕳️<div class="scan"></div><div class="box"></div><div class="label">Pothole 96%</div></div>
+            <div class="tile t2 pop d2">🗑️<div class="scan"></div><div class="box"></div><div class="label">Garbage 93%</div></div>
+            <div class="tile t3 pop d3">💡<div class="scan"></div><div class="box"></div><div class="label">Streetlight 91%</div></div>
+            <div class="tile t4 pop d4">🌊<div class="scan"></div><div class="box"></div><div class="label">Drainage 94%</div></div>
+        </div>
+    </div>
+
+    <!-- 4 Video -->
+    <div class="scene">
+        <h2>Special feature: AI video analysis</h2>
+        <div class="film">
+            <div class="vid pop d1">🎥</div>
+            <div class="arrow pop d2">➜</div>
+            <div class="frame pop d3">🕳️<small>25%</small></div>
+            <div class="frame pop d4">🕳️<small>50%</small></div>
+            <div class="frame pop d5">🕳️<small>75%</small></div>
+        </div>
+        <div class="result pop d6">🤖 Pothole · Severity: High · "Large pothole on the road"</div>
+    </div>
+
+    <!-- 5 Duplicate -->
+    <div class="scene">
+        <h2>Duplicate complaints are grouped</h2>
+        <div class="map">
+            <div class="circle"></div>
+            <div class="pin pop d1" style="left:26cqw; top:6cqw;">📍</div>
+            <div class="pin pop d2" style="left:32cqw; top:11cqw;">📍</div>
+            <div class="pin pop d3" style="left:28cqw; top:14cqw;">📍</div>
+            <div class="pin pop d1" style="left:6cqw; top:15cqw; filter:grayscale(1);">📍</div>
+            <div class="pin pop d2" style="left:48cqw; top:3cqw; filter:grayscale(1);">📍</div>
+            <div class="tag">Duplicate of #1 · +2 similar (within 100 m)</div>
+        </div>
+    </div>
+
+    <!-- 6 Priority -->
+    <div class="scene">
+        <h2>AI recommends priority</h2>
+        <div class="prow pop d1">🚧 Pothole + 3 similar <span class="b high">High</span><span class="why">serious, many reports</span></div>
+        <div class="prow pop d2">🌊 Waterlogging <span class="b high">High</span><span class="why">health risk</span></div>
+        <div class="prow pop d3">🗑️ Garbage <span class="b medium">Medium</span><span class="why">needs pickup</span></div>
+        <div class="prow pop d4">💡 Streetlight <span class="b low">Low</span><span class="why">single report</span></div>
+    </div>
+
+    <!-- 7 Dashboard -->
+    <div class="scene">
+        <h2>Authority dashboard</h2>
+        <div class="tbl pop d1">
+            <div class="tr h"><div>ID</div><div>Problem</div><div>Priority</div><div>Status</div></div>
+            <div class="tr"><div>#1</div><div>🕳️ Pothole (+3)</div><div><span class="b high">High</span></div><div class="st"><span class="s1">Pending</span><span class="s2">In Progress</span><span class="s3">Resolved ✓</span></div></div>
+            <div class="tr"><div>#2</div><div>🌊 Waterlogging</div><div><span class="b high">High</span></div><div class="st"><span class="s2" style="opacity:1">In Progress</span></div></div>
+            <div class="tr"><div>#3</div><div>🗑️ Garbage</div><div><span class="b medium">Medium</span></div><div class="st"><span class="s1" style="opacity:1">Pending</span></div></div>
+        </div>
+    </div>
+
+    <!-- 8 Citizen -->
+    <div class="scene">
+        <h2>Citizen sees the progress</h2>
+        <div class="row">
+            <div class="ba pop d1"><span class="before">🕳️</span><span class="after">🛣️</span><small>Fixed!</small></div>
+            <div class="ba pop d2"><span class="before">🗑️</span><span class="after">✨</span><small>Cleaned!</small></div>
+            <div class="ba pop d3"><span class="before">🌑</span><span class="after">💡</span><small>Lit again!</small></div>
+            <div class="ba pop d4"><span class="before">🌊</span><span class="after">🌤️</span><small>Drained!</small></div>
+        </div>
+        <div class="tracker">
+            <div class="tk"><span class="dot k1">✓</span>Submitted<span class="line k1"></span></div>
+            <div class="tk"><span class="dot k2">✓</span>In progress<span class="line k2"></span></div>
+            <div class="tk"><span class="dot k3">✓</span>Resolved</div>
+        </div>
+        <div class="good pop d6">🎉 Good news! Your problem has been resolved.</div>

@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}CivicAI{% endblock %}
+{% block content %}
+
+<!-- HERO -->
+<section class="land-hero">
+    <div class="land-text">
+        <span class="badge-top">✨ {{ t["land_badge"] }}</span>
+        <h1>{{ t["land_title"] }}</h1>
+        <p>{{ t["hero_sub"] }}</p>
+        <div class="land-btns">
+            <a class="btn btn-white" href="/login">🔑 {{ t["land_login"] }}</a>
+            <a class="btn btn-ghost" href="/register">{{ t["land_register"] }}</a>
+            <a class="link-see" href="#how">{{ t["land_see"] }} ↓</a>
+        </div>
+    </div>
+
+    <div class="slider" id="slider">
+        {% for key, icon, cls in [("pothole","🕳️","s1"),("garbage","🗑️","s2"),("streetlight","💡","s3"),("drainage","🌊","s4")] %}
+        <div class="slide {{ cls }} {{ 'active' if loop.first }}">
+            <div class="slide-icon">{{ icon }}</div>
+            <h3>{{ t[key] }}</h3>
+            <div class="scan"></div>
+            <div class="chip">🤖 {{ t["demo_sum_" ~ key] }}</div>
+        </div>
+        {% endfor %}
+        <button class="arrow left" id="prev" aria-label="previous">‹</button>
+        <button class="arrow right" id="next" aria-label="next">›</button>
+        <div class="dots" id="dots"></div>
+    </div>
+</section>
+
+<!-- FEATURES -->
+<h2 class="section-title reveal">{{ t["feat_title"] }}</h2>
+<div class="feat-grid">
+    <div class="feat reveal"><span>🤖</span><h3>{{ t["f1"] }}</h3><p>{{ t["f1d"] }}</p></div>
+    <div class="feat reveal"><span>🧩</span><h3>{{ t["f2"] }}</h3><p>{{ t["f2d"] }}</p></div>
+    <div class="feat reveal"><span>🚦</span><h3>{{ t["f3"] }}</h3><p>{{ t["f3d"] }}</p></div>
+    <div class="feat reveal"><span>🌐</span><h3>{{ t["f4"] }}</h3><p>{{ t["f4d"] }}</p></div>
+</div>
+
+<!-- INTERACTIVE DEMO -->
+<section class="demo reveal">
+    <h2>{{ t["demo_title"] }}</h2>
+    <p>{{ t["demo_sub"] }}</p>
+    <div class="demo-tabs">
+        {% for key, icon in [("pothole","🕳️"),("garbage","🗑️"),("streetlight","💡"),("drainage","🌊")] %}
+        <button class="demo-tab" data-key="{{ key }}">{{ icon }} {{ t[key] }}</button>
+        {% endfor %}
+    </div>
+    <div class="demo-box" id="demoBox">
+        <div class="demo-loading" id="demoLoading">⏳ {{ t["demo_analyzing"] }}</div>
+        {% for key, sev in [("pothole","high"),("garbage","medium"),("streetlight","medium"),("drainage","high")] %}
+        <div class="demo-result" id="res-{{ key }}">
+            <div><b>{{ t["demo_detected"] }}:</b> {{ t["demo_sum_" ~ key] }}</div>
+            <div><b>{{ t["demo_severity"] }}:</b> <span class="badge {{ sev }}">{{ t["sev_" ~ sev] }}</span></div>
+            <div><b>{{ t["demo_action"] }}:</b> {{ t["demo_act_" ~ key] }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<h2 class="section-title reveal" id="how">{{ t["how_title"] }}</h2>
+<div class="steps">
+    <div class="step reveal"><div class="num">1</div><h3>{{ t["how1"] }}</h3><p>{{ t["how1d"] }}</p></div>
+    <div class="step reveal"><div class="num">2</div><h3>{{ t["how2"] }}</h3><p>{{ t["how2d"] }}</p></div>
+    <div class="step reveal"><div class="num">3</div><h3>{{ t["how3"] }}</h3><p>{{ t["how3d"] }}</p></div>
+    <div class="step reveal"><div class="num">4</div><h3>{{ t["how4"] }}</h3><p>{{ t["how4d"] }}</p></div>
+</div>
+
+<!-- VIDEO -->
+<h2 class="section-title reveal">{{ t["video_title"] }}</h2>
+<div class="video-wrap reveal">
+    <video id="demoVideo" controls preload="metadata">
+        <source src="{{ url_for('static', filename='demo.mp4') }}" type="video/mp4">
+    </video>
+    <div class="video-missing" id="videoMissing" style="display:none;">🎬 {{ t["video_missing"] }}</div>
+</div>
+
+<!-- CTA -->
+<section class="cta reveal">
+    <h2>{{ t["cta_title"] }}</h2>
+    <a class="btn btn-white" href="/login">🔑 {{ t["land_login"] }}</a>
+    <a class="btn btn-ghost" href="/register">{{ t["land_register"] }}</a>
+</section>
+
+<script>
+    // ----- Slider -----
+    (function () {
+        var slides = document.querySelectorAll("#slider .slide");
+        var dotsBox = document.getElementById("dots");
+        var current = 0, timer;
+        slides.forEach(function (_, i) {
+            var d = document.createElement("button");
+            d.className = "dot-btn" + (i === 0 ? " on" : "");
+            d.onclick = function () { show(i); restart(); };
+            dotsBox.appendChild(d);
+        });
+        function show(n) {
+            current = (n + slides.length) % slides.length;
+            slides.forEach(function (s, i) { s.classList.toggle("active", i === current); });
+            dotsBox.querySelectorAll(".dot-btn").forEach(function (d, i) { d.classList.toggle("on", i === current); });
+        }
+        function restart() { clearInterval(timer); timer = setInterval(function () { show(current + 1); }, 3500); }
+        document.getElementById("prev").onclick = function () { show(current - 1); restart(); };
+        document.getElementById("next").onclick = function () { show(current + 1); restart(); };
+        restart();
+    })();
+
+    // ----- Interactive demo -----
+    (function () {
+        var tabs = document.querySelectorAll(".demo-tab");
+        var loading = document.getElementById("demoLoading");
+        var results = document.querySelectorAll(".demo-result");
+        tabs.forEach(function (tab) {
+            tab.onclick = function () {
+                tabs.forEach(function (t) { t.classList.remove("on"); });
+                tab.classList.add("on");
+                results.forEach(function (r) { r.classList.remove("show"); });
+                loading.classList.add("show");
+                setTimeout(function () {
+                    loading.classList.remove("show");
+                    document.getElementById("res-" + tab.dataset.key).classList.add("show");
+                }, 900);
+            };
+        });
+        if (tabs.length) tabs[0].click();
+    })();
+
+    // ----- Scroll reveal -----
+    (function () {
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+            });
+        }, { threshold: 0.15 });
+        document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
+    })();
+
+    // ----- Hide video box if demo.mp4 is missing -----
+    (function () {
+        var v = document.getElementById("demoVideo");
+        var src = v.querySelector("source");
+        src.addEventListener("error", function () {
+            v.style.display = "none";
+            document.getElementById("videoMissing").style.display = "block";
+        });
+    })();
+</script>
+{% endblock %}

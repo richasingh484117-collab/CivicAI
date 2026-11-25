@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}CivicAI - Login{% endblock %}
+{% block content %}
+<div class="auth">
+    <div class="auth-side">
+        <div class="big">🏙️</div>
+        <h2>CivicAI</h2>
+        <p>{{ t["hero_sub"] }}</p>
+    </div>
+    <div class="auth-form">
+        <h1>{{ t["login_title"] }}</h1>
+        <p class="page-sub">{{ t["login_sub"] }}</p>
+        <form method="POST">
+            <label>{{ t["email"] }}</label>
+            <input type="email" name="email" required>
+            <label>{{ t["password"] }}</label>
+            <input type="password" name="password" required>
+            <div class="form-actions">
+                <button class="btn btn-block" type="submit">{{ t["login"] }}</button>
+            </div>
+        </form>
+        <p class="alt">{{ t["new_user"] }} <a href="/register">{{ t["register"] }}</a></p>
+    </div>
+</div>
+{% endblock %}

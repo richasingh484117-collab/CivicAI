@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}CivicAI - Dashboard{% endblock %}
+{% block content %}
+<h1 class="page-title">🛡️ {{ t["dashboard"] }}</h1>
+<p class="page-sub">{{ complaints|length }} {{ t["total"] }}</p>
+
+<div class="table-wrap">
+    <table>
+        <tr>
+            <th>{{ t["id"] }}</th>
+            <th>{{ t["category"] }}</th>
+            <th>{{ t["description"] }}</th>
+            <th>{{ t["ai_summary"] }}</th>
+            <th>{{ t["location"] }}</th>
+            <th>{{ t["media"] }}</th>
+            <th>{{ t["priority"] }}</th>
+            <th>{{ t["similar"] }}</th>
+            <th>{{ t["status"] }}</th>
+        </tr>
+        {% for c in complaints %}
+        <tr>
+            <td>#{{ c["id"] }}</td>
+            <td>{{ t[c["category"]] if c["category"] in t else c["category"] }}</td>
+            <td>{{ c["description"] }}<br><small>by {{ c["user_name"] }}</small></td>
+            <td>{{ c["ai_summary"] or "-" }}</td>
+            <td>
+                {{ c["address"] or "-" }}
+                {% if c["latitude"] %}
+                <br><a target="_blank" href="https://www.google.com/maps?q={{ c['latitude'] }},{{ c['longitude'] }}">{{ t["map"] }}</a>
+                {% endif %}
+            </td>
+            <td>
+                {% if c["media_path"] %}
+                <a target="_blank" href="/uploads/{{ c['media_path'] }}">{{ t["view"] }}</a>
+                {% else %}-{% endif %}
+            </td>
+            <td><span class="badge {{ c['priority'] or 'low' }}">{{ (c["priority"] or "low")|capitalize }}</span></td>
+            <td>
+                {% if c["duplicate_of"] %}#{{ c["duplicate_of"] }} ({{ t["similar"] }})
+                {% elif c["similar"] %}+{{ c["similar"] }} {{ t["similar"] }}
+                {% else %}-{% endif %}
+            </td>
+            <td>
+                <form class="status-form" method="POST" action="/update_status/{{ c['id'] }}">
+                    <select name="status" onchange="this.form.submit()">
+                        {% for s in ["Pending", "In Progress", "Resolved"] %}
+                        <option value="{{ s }}" {% if c["status"] == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

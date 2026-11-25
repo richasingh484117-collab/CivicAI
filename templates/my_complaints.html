@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}CivicAI - My Complaints{% endblock %}
+{% block content %}
+{% if admin_view %}
+<h1 class="page-title">🛡️ All Complaints (Admin)</h1>
+<p class="page-sub">{{ complaints|length }} {{ t["total"] }} · High priority first</p>
+{% else %}
+<h1 class="page-title">📋 {{ t["my_complaints"] }}</h1>
+<p class="page-sub">{{ t["how4d"] }}</p>
+{% endif %}
+<div class="filter-tabs">
+    <a href="/my_complaints" class="{{ 'active' if active == 'all' }}">All <span>{{ counts['all'] }}</span></a>
+    <a href="/my_complaints?status=pending" class="{{ 'active' if active == 'pending' }}">Pending <span>{{ counts['pending'] }}</span></a>
+    <a href="/my_complaints?status=progress" class="{{ 'active' if active == 'progress' }}">In Progress <span>{{ counts['progress'] }}</span></a>
+    <a href="/my_complaints?status=resolved" class="{{ 'active' if active == 'resolved' }}">Resolved <span>{{ counts['resolved'] }}</span></a>
+</div>
+
+{% set icons = {"pothole": "🕳️", "garbage": "🗑️", "streetlight": "💡", "drainage": "🌊"} %}
+
+{% for c in complaints %}
+{% set skey = c["status"]|lower|replace(" ", "_") %}
+{% set stage = 3 if c["status"] == "Resolved" else (2 if c["status"] == "In Progress" else 1) %}
+{% set track = 4 if c["status"] == "Resolved" else (3 if c["status"] == "In Progress" else 2) %}
+<div class="c-card">
+    <div class="c-media">
+        {% if c["media_path"] and c["media_type"] == "image" %}
+            <img src="/uploads/{{ c['media_path'] }}" alt="complaint photo">
+        {% elif c["media_path"] and c["media_type"] == "video" %}
+            <video src="/uploads/{{ c['media_path'] }}" controls></video>
+        {% else %}
+            {{ icons.get(c["category"], "📍") }}
+        {% endif %}
+    </div>
+    <div>
+        <div class="c-head">
+            <h3>{{ icons.get(c["category"], "📍") }} {{ t[c["category"]] if c["category"] in t else c["category"] }}</h3>
+            <span>
+                {% if admin_view and c["priority"] %}
+                <span class="badge {{ c['priority'] }}">{{ c["priority"]|capitalize }}</span>
+                {% endif %}
+                <span class="pill {{ skey }}">{{ t["st_" ~ skey] }}</span>
+            </span>
+        </div>
+        {% if admin_view %}
+        <div class="c-meta">👤 {{ c["user_name"] }} · #{{ c["id"] }}</div>
+        {% endif %}
+        <div class="c-meta">🎫 Ticket ID: <b class="ticket">CIV-{{ '%04d'|format(c['id']) }}</b></div>
+        <p class="c-desc">{{ c["description"] }}</p>
+        {% if c["address"] %}<div class="c-meta">📍 {{ c["address"] }}
+            {% if c["latitude"] %}· <a target="_blank" href="https://www.google.com/maps?q={{ c['latitude'] }},{{ c['longitude'] }}">{{ t["map"] }}</a>{% endif %}
+        </div>{% endif %}
+        <div class="c-meta">🕒 {{ t["reported_on"] }}: {{ c["created_at"] }}</div>
+        {% if c["ai_summary"] %}
+        <div class="ai-box">🤖 {{ t["ai_detected"] }}: {{ c["ai_summary"] }}</div>
+        {% endif %}
+
+        <div class="tracker">
+            <div class="t-step done"><span class="dot">✓</span><span class="t-label">{{ t["step_submitted"] }}</span><span class="t-line"></span></div>
+            <div class="t-step done"><span class="dot">✓</span><span class="t-label">{{ t["step_received"] }}</span><span class="t-line"></span></div>
+            <div class="t-step {{ 'done' if track >= 3 else 'current' }}"><span class="dot">{{ '✓' if track >= 3 else '3' }}</span><span class="t-label">{{ t["step_progress"] }}</span><span class="t-line"></span></div>
+            <div class="t-step {{ 'done' if track >= 4 else ('current' if track == 3) }}"><span class="dot">{{ '✓' if track >= 4 else '4' }}</span><span class="t-label">{{ t["step_resolved"] }}</span></div>
+        </div>
+
+        {% if admin_view %}
+        <form class="admin-actions" method="POST" action="/update_status/{{ c['id'] }}">
+            <span>Update status:</span>
+            <button name="status" value="Pending" class="btn-s s-pending" type="submit">⏳ Pending</button>
+            <button name="status" value="In Progress" class="btn-s s-progress" type="submit">🛠️ In Progress</button>
+            <button name="status" value="Resolved" class="btn-s s-resolved" type="submit">✅ Resolved</button>
+        </form>
+        {% else %}
+            {% if stage == 3 %}
+            <div class="msg resolved">🎉 {{ t["resolved_msg"] }}</div>
+            {% elif stage == 2 %}
+            <div class="msg in_progress">🛠️ {{ t["progress_msg"] }}</div>
+            {% else %}
+            <div class="msg pending">⏳ {{ t["pending_msg"] }}</div>
+            {% endif %}
+            {% if c["duplicate_of"] %}
+            <div class="msg dup">ℹ️ {{ t["dup_note"] }}</div>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="empty">
+    <span class="icon">🗂️</span>
+    <p>{{ t["no_complaints"] }}</p>
+    <a class="btn" href="/report">📸 {{ t["report_now"] }}</a>
+</div>
+{% endfor %}
+{% endblock %}
