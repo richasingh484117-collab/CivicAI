@@ -1,0 +1,4 @@
+Flask
+google-genai
+opencv-python-headless
+Pillow
